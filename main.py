@@ -1,0 +1,183 @@
+import sqlite3
+import tkinter as tk
+from tkinter import messagebox
+from tkinter import ttk
+from pathlib import Path
+
+
+
+ruta_db = Path(__file__).parent / "inventario.db"
+
+conexion = sqlite3.connect(ruta_db)
+cursor = conexion.cursor()
+
+
+cursor.execute("""
+CREATE TABLE IF NOT EXISTS productos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre TEXT NOT NULL,
+    precio REAL NOT NULL,
+    cantidad INTEGER NOT NULL
+)
+""")
+
+conexion.commit()
+
+
+ventana = tk.Tk()
+ventana.title("Sistema de inventario")
+ventana.geometry("700x500")
+
+
+titulo = tk.Label(
+    ventana,
+    text="Sistema de inventario",
+    font=("Arial", 22, "bold")
+)
+
+titulo.pack(pady=20)
+
+
+marco_formulario = tk.Frame(ventana)
+marco_formulario.pack(pady=20)
+
+
+tk.Label(
+    marco_formulario,
+    text="Nombre del producto:"
+).grid(
+    row=0,
+    column=0,
+    padx=10,
+    pady=8
+)
+
+entrada_nombre = tk.Entry(
+    marco_formulario,
+    width=30
+)
+
+entrada_nombre.grid(
+    row=0,
+    column=1,
+    padx=10,
+    pady=8
+)
+
+
+tk.Label(
+    marco_formulario,
+    text="Precio:"
+).grid(
+    row=1,
+    column=0,
+    padx=10,
+    pady=8
+)
+
+entrada_precio = tk.Entry(
+    marco_formulario,
+    width=30
+)
+
+entrada_precio.grid(
+    row=1,
+    column=1,
+    padx=10,
+    pady=8
+)
+
+
+tk.Label(
+    marco_formulario,
+    text="Cantidad:"
+).grid(
+    row=2,
+    column=0,
+    padx=10,
+    pady=8
+)
+
+entrada_cantidad = tk.Entry(
+    marco_formulario,
+    width=30
+)
+
+entrada_cantidad.grid(
+    row=2,
+    column=1,
+    padx=10,
+    pady=8
+)
+
+
+def guardar_producto():
+    nombre = entrada_nombre.get().strip()
+    precio = entrada_precio.get().strip()
+    cantidad = entrada_cantidad.get().strip()
+
+    if nombre == "" or precio == "" or cantidad == "":
+        messagebox.showwarning(
+            "Campos incompletos",
+            "Debes llenar todos los campos"
+        )
+        return
+
+    try:
+        precio = float(precio)
+        cantidad = int(cantidad)
+    except ValueError:
+        messagebox.showerror(
+            "Datos incorrectos",
+            "El precio debe ser un número y la cantidad debe ser un número entero"
+        )
+        return
+
+    cursor.execute(
+        "INSERT INTO productos (nombre, precio, cantidad) VALUES (?, ?, ?)",
+        (nombre, precio, cantidad)
+    )
+
+    conexion.commit()
+
+    messagebox.showinfo(
+        "Éxito",
+        "Producto guardado correctamente"
+    )
+
+    entrada_nombre.delete(0, tk.END)
+    entrada_precio.delete(0, tk.END)
+    entrada_cantidad.delete(0, tk.END)
+
+    entrada_nombre.focus()
+
+
+boton_guardar = tk.Button(
+    ventana,
+    text="Guardar producto",
+    width=20,
+    command=guardar_producto
+)
+
+boton_guardar.pack(pady=15)
+
+tabla = ttk.Treeview(
+    ventana,
+    columns=("id", "nombre", "precio", "cantidad"),
+    show="headings",
+    height=8
+)
+
+tabla.heading("id", text="ID")
+tabla.heading("nombre", text="Nombre")
+tabla.heading("precio", text="Precio")
+tabla.heading("cantidad", text="Cantidad")
+
+tabla.column("id", width=50, anchor="center")
+tabla.column("nombre", width=220)
+tabla.column("precio", width=100, anchor="center")
+tabla.column("cantidad", width=100, anchor="center")
+
+tabla.pack(pady=20)
+
+ventana.mainloop()
