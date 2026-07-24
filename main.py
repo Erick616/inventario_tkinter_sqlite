@@ -5,7 +5,6 @@ from tkinter import ttk
 from pathlib import Path
 
 
-
 ruta_db = Path(__file__).parent / "inventario.db"
 
 conexion = sqlite3.connect(ruta_db)
@@ -111,6 +110,24 @@ entrada_cantidad.grid(
 )
 
 
+def cargar_productos():
+    for fila in tabla.get_children():
+        tabla.delete(fila)
+
+    cursor.execute(
+        "SELECT id, nombre, precio, cantidad FROM productos"
+    )
+
+    productos = cursor.fetchall()
+
+    for producto in productos:
+        tabla.insert(
+            "",
+            tk.END,
+            values=producto
+        )
+
+
 def guardar_producto():
     nombre = entrada_nombre.get().strip()
     precio = entrada_precio.get().strip()
@@ -134,11 +151,15 @@ def guardar_producto():
         return
 
     cursor.execute(
-        "INSERT INTO productos (nombre, precio, cantidad) VALUES (?, ?, ?)",
+        """
+        INSERT INTO productos (nombre, precio, cantidad)
+        VALUES (?, ?, ?)
+        """,
         (nombre, precio, cantidad)
     )
 
     conexion.commit()
+    cargar_productos()
 
     messagebox.showinfo(
         "Éxito",
@@ -152,6 +173,46 @@ def guardar_producto():
     entrada_nombre.focus()
 
 
+def eliminar_producto():
+    seleccion = tabla.selection()
+
+    if not seleccion:
+        messagebox.showwarning(
+            "Producto no seleccionado",
+            "Selecciona un producto de la tabla"
+        )
+        return
+
+    producto_seleccionado = seleccion[0]
+
+    datos_producto = tabla.item(
+        producto_seleccionado,
+        "values"
+    )
+
+    producto_id = datos_producto[0]
+
+    confirmar = messagebox.askyesno(
+        "Confirmar eliminación",
+        "¿Seguro que quieres eliminar este producto?"
+    )
+
+    if not confirmar:
+        return
+
+    cursor.execute(
+        "DELETE FROM productos WHERE id = ?",
+        (producto_id,)
+    )
+
+    conexion.commit()
+    cargar_productos()
+
+    messagebox.showinfo(
+        "Producto eliminado",
+        "El producto se eliminó correctamente"
+    )
+    
 boton_guardar = tk.Button(
     ventana,
     text="Guardar producto",
@@ -160,6 +221,15 @@ boton_guardar = tk.Button(
 )
 
 boton_guardar.pack(pady=15)
+
+boton_eliminar = tk.Button(
+    ventana,
+    text="Eliminar producto",
+    width=20,
+    command=eliminar_producto
+)
+
+boton_eliminar.pack(pady=5)
 
 tabla = ttk.Treeview(
     ventana,
@@ -173,11 +243,32 @@ tabla.heading("nombre", text="Nombre")
 tabla.heading("precio", text="Precio")
 tabla.heading("cantidad", text="Cantidad")
 
-tabla.column("id", width=50, anchor="center")
-tabla.column("nombre", width=220)
-tabla.column("precio", width=100, anchor="center")
-tabla.column("cantidad", width=100, anchor="center")
+tabla.column(
+    "id",
+    width=50,
+    anchor="center"
+)
+
+tabla.column(
+    "nombre",
+    width=220
+)
+
+tabla.column(
+    "precio",
+    width=100,
+    anchor="center"
+)
+
+tabla.column(
+    "cantidad",
+    width=100,
+    anchor="center"
+)
 
 tabla.pack(pady=20)
+
+
+cargar_productos()
 
 ventana.mainloop()
