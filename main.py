@@ -40,7 +40,39 @@ titulo.pack(pady=20)
 marco_formulario = tk.Frame(ventana)
 marco_formulario.pack(pady=20)
 
+marco_busqueda = tk.Frame(ventana)
+marco_busqueda.pack(pady=5)
 
+tk.Label(
+    marco_busqueda,
+    text="Buscar producto:"
+).grid(
+    row=0,
+    column=0,
+    padx=10
+)
+
+entrada_busqueda = tk.Entry(
+    marco_busqueda,
+    width=30
+)
+
+entrada_busqueda.grid(
+    row=0,
+    column=1,
+    padx=10
+)
+boton_buscar = tk.Button(
+    marco_busqueda,
+    text="Buscar",
+    width=12,
+    command=lambda: buscar_producto()
+)
+boton_buscar.grid(
+    row=0,
+    column=2,
+    padx=10
+)
 tk.Label(
     marco_formulario,
     text="Nombre del producto:"
@@ -126,7 +158,31 @@ def cargar_productos():
             tk.END,
             values=producto
         )
+def buscar_producto():
+    texto_busqueda = entrada_busqueda.get().strip()
+    if texto_busqueda == "":
+        cargar_productos()
+        return
+    for fila in tabla.get_children():
+        tabla.delete(fila)
 
+    cursor.execute(
+        """
+        SELECT id, nombre, precio, cantidad
+        FROM productos
+        WHERE nombre LIKE ?
+        """,
+        (f"%{texto_busqueda}%",)
+    )
+
+    productos = cursor.fetchall()
+
+    for producto in productos:
+        tabla.insert(
+            "",
+            tk.END,
+            values=producto
+        )
 
 def guardar_producto():
     nombre = entrada_nombre.get().strip()
