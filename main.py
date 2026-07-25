@@ -430,8 +430,13 @@ tabla.bind(
     "<<TreeviewSelect>>",
     seleccionar_producto
 )
-
-
+def cerrar_aplicacion():
+    conexion.close()
+    ventana.destroy()
+ventana.protocol(
+    "WM_DELETE_WINDOW",
+    cerrar_aplicacion
+)
 cargar_productos()
 
 ventana.mainloop()
