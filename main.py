@@ -25,7 +25,7 @@ conexion.commit()
 
 ventana = tk.Tk()
 ventana.title("Sistema de inventario")
-ventana.geometry("700x500")
+ventana.geometry("700x560")
 
 
 titulo = tk.Label(
@@ -139,7 +139,6 @@ def guardar_producto():
             "Debes llenar todos los campos"
         )
         return
-
     try:
         precio = float(precio)
         cantidad = int(cantidad)
@@ -149,7 +148,7 @@ def guardar_producto():
             "El precio debe ser un número y la cantidad debe ser un número entero"
         )
         return
-
+        
     cursor.execute(
         """
         INSERT INTO productos (nombre, precio, cantidad)
@@ -208,11 +207,101 @@ def eliminar_producto():
     conexion.commit()
     cargar_productos()
 
+    entrada_nombre.delete(0, tk.END)
+    entrada_precio.delete(0, tk.END)
+    entrada_cantidad.delete(0, tk.END)
+
     messagebox.showinfo(
         "Producto eliminado",
         "El producto se eliminó correctamente"
     )
+
+
+def seleccionar_producto(event):
+    seleccion = tabla.selection()
+
+    if not seleccion:
+        return
+
+    producto_seleccionado = seleccion[0]
+
+    datos_producto = tabla.item(
+        producto_seleccionado,
+        "values"
+    )
+
+    entrada_nombre.delete(0, tk.END)
+    entrada_precio.delete(0, tk.END)
+    entrada_cantidad.delete(0, tk.END)
+
+    entrada_nombre.insert(0, datos_producto[1])
+    entrada_precio.insert(0, datos_producto[2])
+    entrada_cantidad.insert(0, datos_producto[3])
+
+
+def actualizar_producto():
+    seleccion = tabla.selection()
+
+    if not seleccion:
+        messagebox.showwarning(
+            "Producto no seleccionado",
+            "Selecciona un producto de la tabla"
+        )
+        return
+
+    nombre = entrada_nombre.get().strip()
+    precio = entrada_precio.get().strip()
+    cantidad = entrada_cantidad.get().strip()
+
+    if nombre == "" or precio == "" or cantidad == "":
+        messagebox.showwarning(
+            "Campos incompletos",
+            "Debes llenar todos los campos"
+        )
+        return
+
+    try:
+        precio = float(precio)
+        cantidad = int(cantidad)
+    except ValueError:
+        messagebox.showerror(
+            "Datos incorrectos",
+            "El precio debe ser un número y la cantidad debe ser un número entero"
+        )
+        return
+
+    producto_seleccionado = seleccion[0]
+
+    datos_producto = tabla.item(
+        producto_seleccionado,
+        "values"
+    )
+
+    producto_id = datos_producto[0]
+
+    cursor.execute(
+        """
+        UPDATE productos
+        SET nombre = ?, precio = ?, cantidad = ?
+        WHERE id = ?
+        """,
+        (nombre, precio, cantidad, producto_id)
+    )
+
+    conexion.commit()
+    cargar_productos()
+
+    entrada_nombre.delete(0, tk.END)
+    entrada_precio.delete(0, tk.END)
+    entrada_cantidad.delete(0, tk.END)
+
+    messagebox.showinfo(
+    "Producto actualizado",
+    "El producto se actualizó correctamente"
+    )   
+
     
+
 boton_guardar = tk.Button(
     ventana,
     text="Guardar producto",
@@ -220,7 +309,8 @@ boton_guardar = tk.Button(
     command=guardar_producto
 )
 
-boton_guardar.pack(pady=15)
+boton_guardar.pack(pady=10)
+
 
 boton_eliminar = tk.Button(
     ventana,
@@ -230,6 +320,17 @@ boton_eliminar = tk.Button(
 )
 
 boton_eliminar.pack(pady=5)
+
+
+boton_actualizar = tk.Button(
+    ventana,
+    text="Actualizar producto",
+    width=20,
+    command=actualizar_producto
+)
+
+boton_actualizar.pack(pady=5)
+
 
 tabla = ttk.Treeview(
     ventana,
@@ -267,6 +368,12 @@ tabla.column(
 )
 
 tabla.pack(pady=20)
+
+
+tabla.bind(
+    "<<TreeviewSelect>>",
+    seleccionar_producto
+)
 
 
 cargar_productos()
